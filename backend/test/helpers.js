@@ -59,14 +59,16 @@ async function api(method, url, { token, body, ip = nextIp() } = {}) {
   return { status: res.status, body: data, headers: res.headers };
 }
 
+// Promise-ийг хадгална: зэрэг дуудсан ч тест админ нэг л удаа үүснэ
 let adminToken;
-async function admin() {
-  if (adminToken) return adminToken;
-  const a = db.Admin.build({ username: 'testadmin', name: 'Тест админ', role: 'superadmin' });
-  await a.setPassword('test-password-1');
-  await a.save();
-  const res = await api('POST', '/api/admin/login', { body: { username: 'testadmin', password: 'test-password-1' } });
-  adminToken = res.body.token;
+function admin() {
+  adminToken ??= (async () => {
+    const a = db.Admin.build({ username: 'testadmin', name: 'Тест админ', role: 'superadmin' });
+    await a.setPassword('test-password-1');
+    await a.save();
+    const res = await api('POST', '/api/admin/login', { body: { username: 'testadmin', password: 'test-password-1' } });
+    return res.body.token;
+  })();
   return adminToken;
 }
 

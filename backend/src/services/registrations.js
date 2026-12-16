@@ -1,7 +1,7 @@
 const { Op } = require('sequelize');
 const { sequelize, Activity, Registration } = require('../models');
 const { bad, conflict, forbidden, notFound } = require('./errors');
-const { today } = require('./dates');
+const { clock, today, hasStarted } = require('./dates');
 
 const ACTIVE = { [Op.ne]: 'rejected' };
 
@@ -21,20 +21,22 @@ async function activeCounts(activityIds, transaction) {
   return Object.fromEntries(rows.map((r) => [r.activityId, Number(r.n)]));
 }
 
-const isOpen = (a, day = today()) => a.published && a.date >= day && (!a.deadline || a.deadline >= day);
+// Бүртгэл нээлттэй: нийтлэгдсэн, эхлээгүй (цагтай бол тэр цагт хаагдана, цаггүй бол өдөр дуусахад),
+// бүртгэл хаагдах өдөр нь өнгөрөөгүй (тэр өдөр шөнө дунд хүртэл, гэхдээ эхлэх цагаас хэтрэхгүй).
+const isOpen = (a, now = clock.now()) => a.published && !hasStarted(a, now) && (!a.deadline || a.deadline >= today(now));
 
 // Үйл ажиллагаа бүрт usedSeats, freeSeats, registrationOpen нэмнэ
 async function withSeats(activities, transaction) {
   const list = Array.isArray(activities) ? activities : [activities];
   const counts = await activeCounts(list.map((a) => a.id), transaction);
-  const day = today();
+  const now = clock.now();
   const out = list.map((a) => {
     const usedSeats = (counts[a.id] || 0) * seatsPer(a);
     return {
       ...a.toJSON(),
       usedSeats,
       freeSeats: Math.max(0, a.capacity - usedSeats),
-      registrationOpen: isOpen(a, day),
+      registrationOpen: isOpen(a, now),
     };
   });
   return Array.isArray(activities) ? out : out[0];
@@ -114,13 +116,13 @@ async function review(id, status, adminNote) {
   });
 }
 
-// Гишүүн өөрийн бүртгэлийг арга хэмжээний өдөр өнгөрөх хүртэл цуцална
+// Гишүүн өөрийн бүртгэлийг арга хэмжээ эхлэх хүртэл цуцална (цагтай бол тэр цаг, цаггүй бол өдрийн төгсгөл)
 async function cancel(member, id) {
   const found = await Registration.findOne({ where: { id, memberId: member.id } });
   if (!found) throw notFound('Бүртгэл олдсонгүй.');
   await sequelize.transaction(async (transaction) => {
     const activity = await lockActivity(found.activityId, transaction);
-    if (activity.date < today()) throw conflict('Арга хэмжээ өнгөрсөн тул бүртгэлийг цуцлах боломжгүй.');
+    if (hasStarted(activity)) throw conflict('Арга хэмжээ эхэлсэн эсвэл өнгөрсөн тул бүртгэлийг цуцлах боломжгүй.');
     await Registration.destroy({ where: { id, memberId: member.id }, transaction });
   });
 }

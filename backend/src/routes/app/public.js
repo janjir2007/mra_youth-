@@ -10,7 +10,8 @@ const {
   queryText, queryEnum, parseId, paginate,
 } = require('../../services/validate');
 
-// Зөвхөн нийтлэгдсэн. ?when=upcoming (өнөөдөр болон хойшхи) | past (өнгөрсөн) — аппын "Удахгүй / Өнгөрсөн"
+// Зөвхөн нийтлэгдсэн. ?when=upcoming (өнөөдөр болон хойшхи) | past (өнгөрсөн) — аппын "Удахгүй / Өнгөрсөн".
+// Эхлэх цаг нь өнгөрсөн ч тухайн өдөр дуустал "Удахгүй"-д үлдэнэ (бүртгэл нь хаагдсан байж болно)
 router.get('/activities', async (req, res) => {
   const kind = queryEnum(req, 'kind', ACTIVITY_KINDS);
   const category = queryText(req, 'category');

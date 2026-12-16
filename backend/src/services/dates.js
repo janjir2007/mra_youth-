@@ -1,12 +1,20 @@
 const { timeZone } = require('../config/env');
 
-const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+// Одоогийн цаг. Тест л солино (clock.now = () => new Date(...)); бусад бүх код эндээс уншина.
+const clock = { now: () => new Date() };
 
-// Улаанбаатарын цагаар өнөөдрийн огноо YYYY-MM-DD. Серверийн цагийн бүсээс хамаарахгүй.
-function today(now = new Date()) {
+const parts = new Intl.DateTimeFormat('en-US', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+// Улаанбаатарын цагаар одоо: { date: 'YYYY-MM-DD', time: 'HH:MM' }. Серверийн цагийн бүсээс хамаарахгүй.
+function ubNow(now = clock.now()) {
   const p = Object.fromEntries(parts.formatToParts(now).map(({ type, value }) => [type, value]));
-  return `${p.year}-${p.month}-${p.day}`;
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
+
+// Улаанбаатарын цагаар өнөөдрийн огноо YYYY-MM-DD
+const today = (now = clock.now()) => ubNow(now).date;
 
 // YYYY-MM-DD, бодит өдөр эсэх
 function isDate(value) {
@@ -21,7 +29,11 @@ function addDays(ymd, days) {
   return d.toISOString().slice(0, 10);
 }
 
-// Огноо өнгөрөөгүй: тэр өдөр өөрөө тооцогдоно
-const notPassed = (ymd, now) => ymd >= today(now);
+// Эхэлсэн эсэх (УБ цагаар): цагтай бол тэр өдрийн тэр цагт, цаггүй бол тэр өдөр дуусахад
+function hasStarted({ date, time }, now = clock.now()) {
+  const n = ubNow(now);
+  if (date !== n.date) return date < n.date;
+  return Boolean(time) && time <= n.time;
+}
 
-module.exports = { today, isDate, addDays, notPassed };
+module.exports = { clock, ubNow, today, isDate, addDays, hasStarted };
