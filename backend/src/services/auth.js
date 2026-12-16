@@ -7,8 +7,12 @@ const { validate, pinRule } = require('./validate');
 // Хэрэглэгч олдоогүй үед ч bcrypt ажиллуулж, хариу өгөх хугацааг ижил болгоно
 const DUMMY_HASH = bcrypt.hashSync('no-such-user', 10);
 
+// Хүчинтэй хугацаа: гишүүн утсан дээрээ удаан нэвтэрсэн хэвээр байна, админ 7 хоног.
+// Хугацаанаас өмнө ч tokenVersion (PIN солих, PIN шинэчлэх, устгах) хуучин token-г шууд хаана.
+const TOKEN_TTL = { admin: '7d', member: '90d' };
+
 // type: 'admin' | 'member'. Нэг төрлийн token нөгөө талд хүчингүй.
-const signToken = (user, type) => jwt.sign({ id: user.id, type, v: user.tokenVersion }, jwtSecret, { algorithm: 'HS256', expiresIn: '7d' });
+const signToken = (user, type) => jwt.sign({ id: user.id, type, v: user.tokenVersion }, jwtSecret, { algorithm: 'HS256', expiresIn: TOKEN_TTL[type] });
 
 function verifyToken(token, type) {
   try {
@@ -43,4 +47,4 @@ async function memberLogin(Member, body) {
   return { token: signToken(member, 'member'), member };
 }
 
-module.exports = { adminLogin, memberLogin, signToken, verifyToken };
+module.exports = { adminLogin, memberLogin, signToken, verifyToken, TOKEN_TTL };

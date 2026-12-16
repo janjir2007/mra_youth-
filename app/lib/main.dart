@@ -18,7 +18,8 @@ Future<void> main() async {
     return;
   }
   final app = AppState(ApiClient(baseUrl: url));
-  await app.init();
+  // Зөвхөн хадгалсан token-г уншаад шууд асна; /me ард нь ачаалагдана
+  await app.start();
   runApp(RoadYouthApp(state: app));
 }
 

@@ -194,7 +194,11 @@ void e2e(String name, Future<void> Function(WidgetTester tester) body) {
   testWidgets(name, (tester) async {
     await body(tester);
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 20));
+    // Let requests still in flight (e.g. reloads after a logout) finish, then expire their idle timers
+    for (var i = 0; i < 2; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+      await tester.pump(const Duration(seconds: 20));
+    }
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

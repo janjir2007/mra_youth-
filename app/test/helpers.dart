@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -67,10 +68,10 @@ Map<String, dynamic> page(List<Object?> items) => {'items': items, 'total': item
 /// Хуурамч API: замаар хариу өгнө, ирсэн хүсэлтүүдийг бичнэ
 class FakeApi {
   final requests = <http.Request>[];
-  final routes = <String, Object? Function(http.Request req)>{};
+  final routes = <String, FutureOr<Object?> Function(http.Request req)>{};
 
   /// "GET /activities" гэх мэт түлхүүр. Хариу нь JSON эсвэл [Reply].
-  void on(String key, Object? Function(http.Request req) handler) => routes[key] = handler;
+  void on(String key, FutureOr<Object?> Function(http.Request req) handler) => routes[key] = handler;
 
   Iterable<http.Request> sent(String method, String path) => requests.where((r) => r.method == method && r.url.path == '/api/app$path');
 
@@ -83,7 +84,7 @@ class FakeApi {
       if (req.method == 'GET') return _json(page([]), 200);
       return _json({'message': 'Not mocked: $key'}, 500);
     }
-    final out = handler(req);
+    final out = await handler(req);
     if (out is Reply) return _json(out.body, out.status);
     return _json(out, 200);
   });

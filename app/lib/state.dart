@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -34,24 +36,46 @@ class AppState extends ChangeNotifier {
 
   bool get loggedIn => api.hasToken;
 
-  Future<void> init() async {
+  int _meSeq = 0;
+  Future<void>? _meLoad;
+
+  /// Апп асахад: зөвхөн хадгалсан token-г уншина (хурдан, сүлжээгүй). /me-г ард нь ачаална,
+  /// тиймээс удаан холболттой ч апп шууд нээгдэж, профайл өөрийн ачаалж байна / алдааны төлөвийг харуулна.
+  Future<void> start() async {
     await api.loadToken();
-    if (loggedIn) await refreshMe();
+    if (loggedIn) _meLoad = refreshMe();
   }
 
+  /// [start] + /me дуустал хүлээнэ (тестэд)
+  Future<void> init() async {
+    await start();
+    await _meLoad;
+  }
+
+  /// /me-г дахин ачаална. Хүлээх зуур token солигдсон (гарсан, өөр гишүүн нэвтэрсэн, PIN солигдсон)
+  /// эсвэл шинэ ачаалал эхэлсэн бол хариу, алдааг үл тооно.
   Future<void> refreshMe() async {
     if (!loggedIn) return;
+    final sent = api.token;
+    final seq = ++_meSeq;
+    bool current() => seq == _meSeq && api.token == sent;
     meLoading = true;
+    meError = null;
     notifyListeners();
     try {
-      member = Member.fromJson(await api.get('/me'));
+      final me = Member.fromJson(await api.get('/me'));
+      if (!current()) return;
+      member = me;
       meError = null;
     } on ApiException catch (e) {
+      if (!current()) return;
       // 401 бол _onUnauthorized аль хэдийн гаргасан
       meError = loggedIn ? e : null;
     } finally {
-      meLoading = false;
-      notifyListeners();
+      if (seq == _meSeq) {
+        meLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -59,8 +83,10 @@ class AppState extends ChangeNotifier {
     final token = data is Map ? data['token'] : null;
     if (token is! String || token.isEmpty) throw const ApiException('Серверийн хариу буруу байна.');
     await api.setToken(token);
+    _meSeq++; // хуучин token-ий /me хариуг үл тооно
     member = Member.fromJson(data['member']);
     meError = null;
+    meLoading = false;
     session.value++;
     notifyListeners();
   }
@@ -80,6 +106,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _clear() {
+    _meSeq++;
+    meLoading = false;
     member = null;
     welcome = false;
     meError = null;
@@ -101,10 +129,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// Шинэ token буцаана: хадгалаад энэ төхөөрөмж нэвтэрсэн хэвээр үлдэнэ.
+  /// Хүлээх зуур хуучин token-оор явсан өөр хүсэлт (жишээ нь /me) 401 авсан ч гаргахгүй.
   Future<String> changePin(String currentPin, String newPin) async {
-    final data = await api.put('/me/pin', {'currentPin': currentPin, 'newPin': newPin});
+    final data = await api.rotatingToken(() => api.put('/me/pin', {'currentPin': currentPin, 'newPin': newPin}));
     final token = data is Map ? data['token'] : null;
-    if (token is String && token.isNotEmpty) await api.setToken(token);
+    if (token is String && token.isNotEmpty) {
+      await api.setToken(token);
+      // Хуучин token-оор эхэлсэн /me хаягдсан тул шинээр ачаална
+      unawaited(refreshMe());
+    }
     return data is Map && data['message'] is String ? data['message'] as String : 'PIN солигдлоо.';
   }
 
@@ -117,7 +150,7 @@ class AppState extends ChangeNotifier {
 
   /// Апп дахин урд талд гарав: гишүүний төлөв (жишээ нь батлагдсан эсэх) болон нээлттэй хуудсыг шинэчилнэ.
   void onResumed() {
-    if (loggedIn) refreshMe();
+    if (loggedIn) unawaited(refreshMe());
     resumed.value++;
   }
 

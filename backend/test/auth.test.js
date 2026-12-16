@@ -170,6 +170,39 @@ test('wrong token types are refused', async () => {
   assert.equal(meWithAdmin.status, 401);
 });
 
+test('member tokens last 90 days, admin tokens 7 days, from every route that issues one', async () => {
+  const jwt = require('jsonwebtoken');
+  const days = (token) => {
+    const { iat, exp } = jwt.decode(token);
+    return (exp - iat) / 86400;
+  };
+  const m = await h.member();
+  const login = await h.api('POST', '/api/app/auth/login', { body: { phone: m.phone, pin: m.pin } });
+  const pin = await h.api('PUT', '/api/app/me/pin', { token: login.body.token, body: { currentPin: m.pin, newPin: '343434' } });
+  for (const token of [m.token, login.body.token, pin.body.token]) assert.equal(days(token), 90);
+
+  const adminToken = await h.admin();
+  assert.equal(days(adminToken), 7);
+  const username = `ttl${Date.now() % 100000}`;
+  await h.api('POST', '/api/admin/admins', { token: adminToken, body: { name: 'TTL', username, password: 'ttl-pass-1', role: 'staff' } });
+  const staff = await h.api('POST', '/api/admin/login', { body: { username, password: 'ttl-pass-1' } });
+  const changed = await h.api('PUT', '/api/admin/me/password', { token: staff.body.token, body: { currentPassword: 'ttl-pass-1', newPassword: 'ttl-pass-2' } });
+  assert.equal(days(staff.body.token), 7);
+  assert.equal(days(changed.body.token), 7);
+
+  // The server checks the expiry: a member token from 89 days ago works, one past 90 days does not
+  const secret = process.env.JWT_SECRET;
+  const now = Math.floor(Date.now() / 1000);
+  const v = (await h.db.Member.findByPk(m.id)).tokenVersion;
+  const sign = (iat, ttl) => jwt.sign({ id: m.id, type: 'member', v, iat }, secret, { algorithm: 'HS256', expiresIn: ttl });
+  assert.equal((await h.api('GET', '/api/app/me', { token: sign(now - 89 * 86400, '90d') })).status, 200);
+  assert.equal((await h.api('GET', '/api/app/me', { token: sign(now - 91 * 86400, '90d') })).status, 401);
+  // A long-lived token is still ended at once by a PIN reset
+  const old = sign(now - 60 * 86400, '90d');
+  await h.api('POST', `/api/admin/members/${m.id}/reset-pin`, { token: adminToken, body: { pin: '565656' } });
+  assert.equal((await h.api('GET', '/api/app/me', { token: old })).status, 401);
+});
+
 test('admin PIN reset logs the member out everywhere', async () => {
   const m = await h.member({ approve: true });
   const second = await h.api('POST', '/api/app/auth/login', { body: { phone: m.phone, pin: m.pin } });

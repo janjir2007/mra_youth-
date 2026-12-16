@@ -40,6 +40,21 @@ class ApiClient {
       _http = client ?? http.Client();
 
   String? get token => _token;
+
+  int _rotating = 0;
+  static const _rotationKey = #roadYouthTokenRotation;
+
+  /// Token-г солих хүсэлт (PIN солих). Хүлээх зуур хуучин token-оор явсан бусад хүсэлт 401 авсан ч
+  /// token-г устгахгүй: хуучин token удахгүй шинээр солигдоно. Энэ хүсэлт өөрөө 401 авбал гаргана.
+  Future<T> rotatingToken<T>(Future<T> Function() request) async {
+    _rotating++;
+    try {
+      return await runZoned(request, zoneValues: {_rotationKey: true});
+    } finally {
+      _rotating--;
+    }
+  }
+
   bool get hasToken => _token != null;
 
   /// Зураг гэх мэт серверийн файлын бүтэн хаяг (/uploads/...)
@@ -125,7 +140,8 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return data;
 
     // Хүчингүй болсон token: энэ хүсэлтийг илгээсэн token одоо ч хадгалагдсан бол л гаргана
-    if (res.statusCode == 401 && sentToken != null && sentToken == _token) {
+    final isRotation = Zone.current[_rotationKey] == true;
+    if (res.statusCode == 401 && sentToken != null && sentToken == _token && (_rotating == 0 || isRotation)) {
       await setToken(null);
       onUnauthorized?.call();
     }
