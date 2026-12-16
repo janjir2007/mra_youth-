@@ -130,7 +130,7 @@ Everything except login needs an admin token.
 | Method | Path | Body / query | Result |
 |---|---|---|---|
 | GET | `/members` | `?q=` (name, phone, role, company, city, or member no.), `?status=`, `?tier=` | list of members (newest first) |
-| GET | `/members/export` | same filters | CSV (UTF-8 with BOM, opens in Excel) |
+| GET | `/members/export` | same filters | CSV (UTF-8 with BOM, opens in Excel). The registration date is the Asia/Ulaanbaatar date. |
 | GET | `/members/:id` | | member |
 | PUT | `/members/:id` | any of `{ name, phone, role, company, city }` | member. Status, tier and number cannot be changed here. |
 | POST | `/members/:id/approve` | | member with `memberNo`. 409 if already approved. |
@@ -160,7 +160,7 @@ On edit: `capacity` cannot drop below the seats already taken (409), and `teamSi
 | Method | Path | Body / query | Result |
 |---|---|---|---|
 | GET | `/registrations` | `?kind=`, `?activityId=`, `?status=`, `?q=` (member name, phone, team name, activity title) | list, each with `member { id, name, phone, memberNo, tier, status }` and `activity { id, kind, title, date, teamSize }` |
-| GET | `/registrations/export` | same filters | CSV including team name and players (`name (gameId); ...`) |
+| GET | `/registrations/export` | same filters | CSV including team name and players (`name (gameId); ...`). The date is the Asia/Ulaanbaatar date. |
 | GET | `/registrations/:id` | | registration with member and activity |
 | POST | `/registrations/:id/approve` | `{ adminNote? }` | registration. A rejected registration is checked again for seats and duplicates (409). |
 | POST | `/registrations/:id/reject` | `{ adminNote? }` | registration |
@@ -204,7 +204,7 @@ On edit: `capacity` cannot drop below the seats already taken (409), and `teamSi
 
 | Method | Path | Body | Result |
 |---|---|---|---|
-| POST | `/auth/signup` | `{ name (3–60), phone (8 digits), role (1–70), city (1–60), company? (≤80), pin (6 digits) }` | 201 `{ token, member }`. The member is `pending`, `basic`, with no number. `status`, `tier` and `memberNo` in the body are ignored. 409 if the phone is taken. Limited to 10 per IP per hour. |
+| POST | `/auth/signup` | `{ name (3–60), phone (8 digits), role (1–70), city (1–60), company? (≤80), pin (6 digits) }` | 201 `{ token, member }`. The member is `pending`, `basic`, with no number. `status`, `tier` and `memberNo` in the body are ignored. 409 if the phone is taken. Per IP and hour: at most 100 successful signups and, counted separately, 100 failed attempts (429). The limits are high because many people can share one Wi-Fi or mobile IP. |
 | POST | `/auth/login` | `{ phone, pin }` | `{ token, member }`. Pending and rejected members can log in and see their status. Failures are limited to 10 per IP + phone per 15 minutes **and** 30 per phone per hour across all IPs (429). Successful logins do not count. |
 
 There is no "forgot PIN" by SMS. An admin sets a new PIN (`POST /api/admin/members/:id/reset-pin`).

@@ -1,13 +1,13 @@
 const router = require('express').Router();
 const { Member } = require('../../models');
 const { memberLogin, signToken } = require('../../services/auth');
-const { memberLoginLimits, signupLimit } = require('../../middleware/loginLimit');
+const { memberLoginLimits, signupLimits } = require('../../middleware/loginLimit');
 const { conflict } = require('../../services/errors');
 const { validate, pinRule } = require('../../services/validate');
 const { memberFields } = require('./me');
 
 // Шинэ гишүүн 'pending' төлөвтэй үүснэ. status, tier, memberNo-г клиент тавьж чадахгүй (schema-д байхгүй).
-router.post('/signup', signupLimit(), async (req, res) => {
+router.post('/signup', ...signupLimits(), async (req, res) => {
   const { pin, ...data } = validate(req.body, {
     ...memberFields,
     name: { ...memberFields.name, required: true },

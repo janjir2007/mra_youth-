@@ -142,3 +142,21 @@ test('staff admins cannot manage admins', async () => {
   assert.equal(res.status, 403);
   assert.equal((await h.api('GET', '/api/admin/members', { token: login.body.token })).status, 200);
 });
+
+test('CSV exports use the Ulaanbaatar date, not the UTC date', async () => {
+  const token = await h.admin();
+  const m = await h.member({ approve: true, name: 'Өглөөний Гишүүн' });
+  const a = await h.activity({ title: 'Өглөөний арга хэмжээ' });
+  const reg = await h.api('POST', '/api/app/registrations', { token: m.token, body: { activityId: a.id } });
+  // 2026-12-16 23:30 UTC = 2026-12-17 07:30 УБ (08:00-аас өмнө: UTC огноо нэг өдөр хоцорно)
+  const when = '2026-12-16T23:30:00Z';
+  await h.db.sequelize.query('UPDATE members SET created_at = :when WHERE id = :id', { replacements: { when, id: m.id } });
+  await h.db.sequelize.query('UPDATE registrations SET created_at = :when WHERE id = :id', { replacements: { when, id: reg.body.id } });
+
+  const row = (csv, needle) => csv.split('\r\n').find((line) => line.includes(needle));
+  const members = await h.api('GET', '/api/admin/members/export?q=Өглөөний', { token });
+  assert.match(row(members.body, 'Өглөөний Гишүүн'), /"2026-12-17"/);
+  assert.doesNotMatch(row(members.body, 'Өглөөний Гишүүн'), /2026-12-16/);
+  const regs = await h.api('GET', `/api/admin/registrations/export?activityId=${a.id}`, { token });
+  assert.match(row(regs.body, 'Өглөөний арга хэмжээ'), new RegExp(`^"${reg.body.id}","2026-12-17"`));
+});

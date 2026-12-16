@@ -122,17 +122,34 @@ test('successful logins do not count toward the limit', async () => {
   }
 });
 
-test('signup limit per IP', async () => {
+const signupBody = () => ({ name: 'Хязгаар Тест', phone: h.nextPhone(), role: 'Оюутан', city: 'УБ', pin: '123456' });
+const signupFrom = (ip, body) => h.api('POST', '/api/app/auth/signup', { ip, body });
+
+test('signup limit: 100 successful signups per IP per hour', async () => {
   const ip = h.nextIp();
-  const body = () => ({ name: 'Хязгаар Тест', phone: h.nextPhone(), role: 'Оюутан', city: 'УБ', pin: '123456' });
-  for (let i = 0; i < 10; i += 1) {
-    const r = await h.api('POST', '/api/app/auth/signup', { ip, body: body() });
-    assert.equal(r.status, 201);
+  // Нэг IP-ээс (жишээ нь нэг Wi-Fi) олон хүн: амжилтгүй оролдлого амжилттайн тоонд орохгүй
+  for (let i = 0; i < 5; i += 1) assert.equal((await signupFrom(ip, { ...signupBody(), pin: '1' })).status, 400);
+  for (let i = 0; i < 100; i += 1) {
+    const r = await signupFrom(ip, signupBody());
+    assert.equal(r.status, 201, `signup ${i + 1}`);
   }
-  const blocked = await h.api('POST', '/api/app/auth/signup', { ip, body: body() });
+  const blocked = await signupFrom(ip, signupBody());
   assert.equal(blocked.status, 429);
-  const otherIp = await h.api('POST', '/api/app/auth/signup', { body: body() });
-  assert.equal(otherIp.status, 201);
+  assert.match(blocked.body.message, /хэт олон бүртгэл/);
+  assert.equal((await signupFrom(h.nextIp(), signupBody())).status, 201);
+});
+
+test('signup limit: 100 failed attempts per IP per hour, counted separately', async () => {
+  const ip = h.nextIp();
+  for (let i = 0; i < 3; i += 1) assert.equal((await signupFrom(ip, signupBody())).status, 201);
+  for (let i = 0; i < 100; i += 1) {
+    const r = await signupFrom(ip, { ...signupBody(), phone: '123' });
+    assert.equal(r.status, 400, `attempt ${i + 1}`);
+  }
+  const blocked = await signupFrom(ip, signupBody());
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.body.message, /амжилтгүй оролдлого/);
+  assert.equal((await signupFrom(h.nextIp(), { ...signupBody(), phone: '123' })).status, 400);
 });
 
 test('wrong token types are refused', async () => {
