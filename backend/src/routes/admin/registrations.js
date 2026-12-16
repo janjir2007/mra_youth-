@@ -5,6 +5,7 @@ const {
 } = require('../../config/constants');
 const regs = require('../../services/registrations');
 const { sendCsv } = require('../../services/csv');
+const { today: ubDate } = require('../../services/dates');
 const {
   validate, parseId, queryEnum, queryId, searchWhere, paginate, findOr404,
 } = require('../../services/validate');
@@ -37,7 +38,7 @@ router.get('/export', async (req, res) => {
   sendCsv(res, 'registrations.csv', [
     ['ID', 'Огноо', 'Төрөл', 'Арга хэмжээ', 'Арга хэмжээний огноо', 'Гишүүн', 'Утас', 'Гишүүний №', 'Багийн нэр', 'Тоглогчид', 'Төлөв', 'Админы тайлбар'],
     ...rows.map((r) => [
-      r.id, r.createdAt.toISOString().slice(0, 10), ACTIVITY_KIND_LABELS[r.activity.kind], r.activity.title, r.activity.date,
+      r.id, ubDate(r.createdAt), ACTIVITY_KIND_LABELS[r.activity.kind], r.activity.title, r.activity.date,
       r.member.name, r.member.phone, r.member.memberNo ?? '', r.teamName,
       r.players.map((p) => (p.gameId ? `${p.name} (${p.gameId})` : p.name)).join('; '),
       REG_STATUS_LABELS[r.status], r.adminNote,

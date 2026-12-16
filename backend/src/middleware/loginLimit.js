@@ -3,10 +3,12 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 // Тоолуур санах ойд байна: сервер дахин асахад тэглэгдэнэ. Амжилттай нэвтрэлт тоологдохгүй.
 const MIN = 60 * 1000;
 
-const limiter = ({ windowMs, limit, key, message, countSuccess = false }) => rateLimit({
+// count: 'failed' = зөвхөн амжилтгүй (status >= 400), 'success' = зөвхөн амжилттай хүсэлтийг тоолно
+const limiter = ({ windowMs, limit, key, message, count = 'failed' }) => rateLimit({
   windowMs,
   limit,
-  skipSuccessfulRequests: !countSuccess,
+  skipSuccessfulRequests: count === 'failed',
+  skipFailedRequests: count === 'success',
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: key,
@@ -43,11 +45,22 @@ exports.memberLoginLimits = () => [
   }),
 ];
 
-// Бүртгүүлэх: IP тус бүрд 1 цагт 10 оролдлого (амжилттай нь ч тоологдоно)
-exports.signupLimit = () => limiter({
-  windowMs: 60 * MIN,
-  limit: 10,
-  countSuccess: true,
-  key: ip,
-  message: 'Бүртгүүлэх оролдлого хэт олон байна. 1 цагийн дараа дахин оролдоно уу.',
-});
+// Бүртгүүлэх: нэг Wi-Fi / мобайл IP-г олон хүн хуваалцдаг тул өндөр хязгаар, хоёр тусдаа тоолуур.
+// 1) IP тус бүрд 1 цагт 100 амжилттай бүртгэл
+// 2) IP тус бүрд 1 цагт 100 амжилтгүй оролдлого
+// Дараалал чухал: (2) хаасан хүсэлт (1)-д 429 буюу амжилтгүй тул тоологдохгүй.
+exports.signupLimits = () => [
+  limiter({
+    windowMs: 60 * MIN,
+    limit: 100,
+    count: 'success',
+    key: ip,
+    message: 'Энэ сүлжээнээс 1 цагийн дотор хэт олон бүртгэл үүслээ. 1 цагийн дараа дахин оролдоно уу.',
+  }),
+  limiter({
+    windowMs: 60 * MIN,
+    limit: 100,
+    key: ip,
+    message: 'Бүртгүүлэх амжилтгүй оролдлого хэт олон байна. 1 цагийн дараа дахин оролдоно уу.',
+  }),
+];

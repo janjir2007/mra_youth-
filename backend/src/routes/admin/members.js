@@ -4,6 +4,7 @@ const { Member } = require('../../models');
 const { MEMBER_STATUSES, MEMBER_STATUS_LABELS, TIERS } = require('../../config/constants');
 const { approveMember, rejectMember, withMemberLock } = require('../../services/members');
 const { sendCsv } = require('../../services/csv');
+const { today: ubDate } = require('../../services/dates');
 const { memberFields } = require('../app/me');
 const {
   validate, pinRule, parseId, queryText, queryEnum, searchWhere, paginate, findOr404,
@@ -30,7 +31,7 @@ router.get('/export', async (req, res) => {
     ['ID', 'Овог, нэр', 'Утас', 'Мэргэжил', 'Байгууллага', 'Хот / аймаг', 'Гишүүний №', 'Карт', 'Төлөв', 'Бүртгүүлсэн'],
     ...rows.map((m) => [
       m.id, m.name, m.phone, m.role, m.company, m.city, m.memberNo ?? '', m.tier.toUpperCase(),
-      MEMBER_STATUS_LABELS[m.status], m.createdAt.toISOString().slice(0, 10),
+      MEMBER_STATUS_LABELS[m.status], ubDate(m.createdAt),
     ]),
   ]);
 });
