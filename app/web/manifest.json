@@ -1,0 +1,35 @@
+{
+    "name": "ROAD YOUTH",
+    "short_name": "ROAD YOUTH",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#f5f7f9",
+    "theme_color": "#f5f7f9",
+    "description": "ROAD YOUTH — Монголын автозамчин залуучуудын холбоо",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
