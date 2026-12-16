@@ -67,7 +67,7 @@ The tests always use the database **`mra_youth_test`**, whatever `DB_NAME` says.
 - Every error is `{ "message": "..." }` in Mongolian.
 - Every list returns `{ items, total, page, limit, pages }`. Query: `?page=` (default 1) and `?limit=` (default 20, max 100).
 - Dates are `YYYY-MM-DD`. Time is `HH:MM`. "Today" and "now" are always the date and time in **Asia/Ulaanbaatar**, whatever the server's timezone is.
-- Tokens: `Authorization: Bearer <token>`, valid for 7 days. Admin tokens and member tokens are different types. A member token is refused on admin routes and an admin token on member routes (401).
+- Tokens: `Authorization: Bearer <token>`. **Member tokens are valid for 90 days** (members stay logged in on their phone), **admin tokens for 7 days**. Admin tokens and member tokens are different types. A member token is refused on admin routes and an admin token on member routes (401).
 - A member's token stops working when the member's PIN changes (they change it themselves or an admin resets it) or when the member is deleted.
 - `pinHash`, `passwordHash` and `tokenVersion` are never returned.
 - 401 means "log in again". Wrong current PIN or password on a change returns 400, so the app does not log the user out.
