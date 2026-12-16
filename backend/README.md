@@ -66,7 +66,7 @@ The tests always use the database **`mra_youth_test`**, whatever `DB_NAME` says.
 
 - Every error is `{ "message": "..." }` in Mongolian.
 - Every list returns `{ items, total, page, limit, pages }`. Query: `?page=` (default 1) and `?limit=` (default 20, max 100).
-- Dates are `YYYY-MM-DD`. Time is `HH:MM`. "Today" is always the date in **Asia/Ulaanbaatar**, whatever the server's timezone is.
+- Dates are `YYYY-MM-DD`. Time is `HH:MM`. "Today" and "now" are always the date and time in **Asia/Ulaanbaatar**, whatever the server's timezone is.
 - Tokens: `Authorization: Bearer <token>`, valid for 7 days. Admin tokens and member tokens are different types. A member token is refused on admin routes and an admin token on member routes (401).
 - A member's token stops working when the member's PIN changes (they change it themselves or an admin resets it) or when the member is deleted.
 - `pinHash`, `passwordHash` and `tokenVersion` are never returned.
@@ -77,7 +77,7 @@ The tests always use the database **`mra_youth_test`**, whatever `DB_NAME` says.
 **Member**: `id, name, phone, role, company, city, memberNo (null until first approval), tier (basic|plus|gold), status (pending|approved|rejected), createdAt, updatedAt`
 
 **Activity**: `id, code, kind (event|course|workshop|meeting), title, category, description, host, company, date, deadline (null = no separate deadline), time, days, place, capacity, topics [string], image, published, teamSize (null = individual, 2+ = team), createdAt, updatedAt`.
-Responses also include the computed `usedSeats`, `freeSeats` and `registrationOpen`.
+Responses also include the computed `usedSeats`, `freeSeats` and `registrationOpen` (the same rule that registration uses, see below).
 `image` is either `""`, a preset banner key from the prototype (`mlbb`, `research`, `cad`, `tender`), or an uploaded file path `/uploads/<uuid>.jpg|png|webp`.
 Mapping from the HTML prototype: `event.kind` → `category`, `teacher` / `engineer` → `host`.
 
@@ -90,13 +90,16 @@ Mapping from the HTML prototype: `event.kind` → `category`, `teacher` / `engin
 ### Registration rules
 
 - Only **approved** members can register (others get 403).
-- The activity must be published (otherwise 404), its `date` must not have passed, and its `deadline`, if set, must not have passed. The deadline day itself and the activity day itself still count as open.
+- The activity must be published (otherwise 404) and must not have started:
+  - **With a `time`:** registration closes at that date and time. For example, an activity on 2026-12-20 at `18:00` accepts registrations until 17:59 and refuses them from 18:00.
+  - **Without a `time`:** registration stays open until the end of the activity day.
+- If a `deadline` is set, registration also closes when the deadline day ends. The deadline day itself counts as open until midnight, but never after the start time. If the deadline is the activity day and the activity has a time, registration closes at that time.
 - A member can have one non-rejected registration per activity. After a rejection they may apply again.
 - Pending and approved registrations hold seats. An individual takes 1 seat and a team takes `teamSize` seats. A registration is refused (409) if there are not enough seats left.
 - Team activities need `teamName` and exactly `teamSize` players, the captain included. Each player needs a `name`. `gameId` is optional. A team name must be unique within the activity among non-rejected registrations, ignoring case. Individual activities refuse `teamName` and `players`.
 - The activity row is locked while registering or approving, so two requests at once cannot overbook it or create duplicates. The database also has partial unique indexes for the same rules.
 - Approving a previously rejected registration checks seats, duplicates and the team name again.
-- A member can cancel (delete) their own registration until the activity date has passed.
+- A member can cancel (delete) their own registration until the activity starts: at its `time` if it has one, otherwise at the end of its day.
 
 ### Member numbers
 
@@ -192,7 +195,7 @@ On edit: `capacity` cannot drop below the seats already taken (409), and `teamSi
 
 | Method | Path | Query | Result |
 |---|---|---|---|
-| GET | `/activities` | `?kind=`, `?category=` (exact), `?when=upcoming\|past` (by `date`) | published activities with `usedSeats`, `freeSeats` and `registrationOpen`. Upcoming are sorted by soonest date, past by most recent. |
+| GET | `/activities` | `?kind=`, `?category=` (exact), `?when=upcoming\|past` (by `date`) | published activities with `usedSeats`, `freeSeats` and `registrationOpen`. An activity stays under `upcoming` until its day ends, even after its start time, when `registrationOpen` is already `false`. Upcoming are sorted by soonest date, past by most recent. |
 | GET | `/activities/:id` | | published activity with seat counts. **With a member token** it also includes `myRegistration`: that member's most recent registration for it (any status, including `adminNote`) or `null`. |
 | GET | `/partners` | | published partners |
 | GET | `/history` | | history entries |
@@ -216,7 +219,7 @@ There is no "forgot PIN" by SMS. An admin sets a new PIN (`POST /api/admin/membe
 | DELETE | `/me` | `{ pin }` | `{ message }`. Deletes the account and its registrations. |
 | GET | `/registrations` | | own registrations, each with `activity { id, kind, title, category, date, time, place, image, teamSize }` and `adminNote` |
 | POST | `/registrations` | `{ activityId, teamName?, players? [{ name, gameId? }] }` | 201 registration (`pending`). 403 if not approved, 404 if not found or not published, 409 if closed, a duplicate, a taken team name or not enough seats, 400 for wrong team fields. |
-| DELETE | `/registrations/:id` | | `{ message }`. 409 once the activity date has passed. |
+| DELETE | `/registrations/:id` | | `{ message }`. 409 once the activity has started (its `time`, or the end of its day if it has no time). |
 
 ### Approved members only
 
