@@ -17,6 +17,8 @@ Log in with an admin account. Locally, `npm run seed` in the backend creates `AD
 
 Production: `npm run build`, then `npm start` (also port 3260). `NEXT_PUBLIC_API_URL` is built into the JavaScript, so set it **before** `npm run build`. The backend's `CORS_ORIGIN` must include the admin's address.
 
+**Privacy policy (App Store / Play Store):** public static page at `/privacy` (`src/app/privacy/page.tsx`). After deploy, use `https://<your-admin-host>/privacy` as the privacy policy URL in store listings.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server on port 3260 |

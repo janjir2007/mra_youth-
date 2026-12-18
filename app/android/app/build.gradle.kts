@@ -48,16 +48,5 @@ flutter {
     source = "../.."
 }
 
-// A release build must know its API address. Fail the build clearly instead of shipping an app
-// that cannot reach the server: flutter build apk --release --dart-define=API_URL=https://...
-tasks.matching { it.name == "compileFlutterBuildRelease" }.configureEach {
-    doFirst {
-        val defines = (project.findProperty("dart-defines") as String?).orEmpty()
-            .split(",")
-            .filter { it.isNotBlank() }
-            .map { String(java.util.Base64.getDecoder().decode(it)) }
-        if (defines.none { it.startsWith("API_URL=") && it.length > "API_URL=".length }) {
-            throw GradleException("ROAD YOUTH: release build needs --dart-define=API_URL=https://... (see app/README.md)")
-        }
-    }
-}
+// Override API with: flutter build apk --release --dart-define=API_URL=https://...
+// Default is https://youthapi.teensclub.mn (see lib/config.dart).

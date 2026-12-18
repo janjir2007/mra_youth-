@@ -1,7 +1,7 @@
 import { clearToken, getToken } from "./auth";
 import type { Page } from "./types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4200").replace(/\/$/, "");
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://youthapi.teensclub.mn").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(

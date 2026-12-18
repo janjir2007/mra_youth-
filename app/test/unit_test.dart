@@ -41,13 +41,10 @@ void main() {
     test('API_URL wins and loses its trailing slash', () {
       expect(resolveApiUrl(defined: 'https://api.example.mn/', release: true), 'https://api.example.mn');
     });
-    test('a release build without API_URL has no address', () {
-      expect(resolveApiUrl(defined: '', release: true), isNull);
-    });
-    test('debug defaults: Android emulator host, localhost elsewhere', () {
-      expect(resolveApiUrl(defined: '', release: false, web: false, platform: TargetPlatform.android), 'http://10.0.2.2:4200');
-      expect(resolveApiUrl(defined: '', release: false, web: false, platform: TargetPlatform.iOS), 'http://localhost:4200');
-      expect(resolveApiUrl(defined: '', release: false, web: true, platform: TargetPlatform.android), 'http://localhost:4200');
+    test('without API_URL uses default production backend', () {
+      expect(resolveApiUrl(defined: '', release: true), kDefaultApiUrl);
+      expect(resolveApiUrl(defined: '', release: false, web: false, platform: TargetPlatform.android), kDefaultApiUrl);
+      expect(resolveApiUrl(defined: '', release: false, web: false, platform: TargetPlatform.iOS), kDefaultApiUrl);
     });
   });
 

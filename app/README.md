@@ -13,9 +13,17 @@ You need Flutter 3.50+ (`C:\src\flutter\bin\flutter` on the dev machine, not on 
 ```bash
 cd app
 flutter pub get
-flutter run                                # debug: Android emulator → http://10.0.2.2:4200, others → http://localhost:4200
+flutter run                                # default API: https://youthapi.teensclub.mn (see lib/config.dart)
 flutter run -d chrome --web-port 3280      # web, for local testing only
 ```
+
+**iOS on iCloud Desktop:** If `flutter run` fails with Xcode exit code **255** (`resource fork … not allowed`), the repo is on iCloud-synced Desktop and codesign breaks. Use a local copy or the helper:
+
+```bash
+./scripts/run_ios.sh -d "iPhone 16 Pro"
+```
+
+(or move the repo under `~/Developer/` and open it from there).
 
 The backend's `CORS_ORIGIN` must include `http://localhost:3280` for the web build (`.env.example` has it). Phones and emulators do not use CORS.
 
@@ -29,8 +37,8 @@ flutter build apk --release --dart-define=API_URL=https://<your API>
 flutter build ipa --release --dart-define=API_URL=https://<your API>
 ```
 
-- Debug builds without `API_URL` use the local backend (above).
-- **Release builds need `API_URL`.** There is no built-in production address. An Android release build without it fails in Gradle with a clear message. Any other release build without it (iOS, web) starts with an error screen saying `API_URL` is missing.
+- Without `API_URL`, builds use **`https://youthapi.teensclub.mn`**.
+- Override for a local backend: `--dart-define=API_URL=http://localhost:4200` (Android emulator: `http://10.0.2.2:4200`).
 - Android allows plain `http` only in debug builds (`android/app/src/debug/AndroidManifest.xml`). Release builds need `https`. iOS allows plain `http` only to local addresses (simulator → `localhost`).
 
 ## How it works

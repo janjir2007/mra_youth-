@@ -248,3 +248,13 @@ svg { flex-shrink: 0; }
   .stats { grid-template-columns: 1fr 1fr; }
   .intro h2 { font-size: 20px; }
 }
+
+/* Public /privacy (App Store, Play Store) */
+.privacy-page { min-height: 100vh; padding: 32px 20px 48px; display: grid; place-items: start center; }
+.privacy-card { max-width: 640px; width: 100%; padding: 28px 24px; margin: 0; line-height: 1.65; font-size: 15px; }
+.privacy-card h1 { font-size: 1.35rem; margin: 0 0 8px; letter-spacing: -.3px; }
+.privacy-card h2 { font-size: 1rem; margin: 22px 0 8px; color: #2a3f48; }
+.privacy-card p, .privacy-card li { margin: 0 0 10px; }
+.privacy-card ul { padding-left: 1.2rem; margin: 0 0 12px; }
+.privacy-meta { margin-bottom: 20px; font-size: 13px; }
+.privacy-card a { color: #91721c; font-weight: 700; }
