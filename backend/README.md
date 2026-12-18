@@ -25,6 +25,7 @@ After pulling new code, run `npm run migrate` before starting the server.
 
 - Superadmin `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
 - Member **Б. Тэмүүлэн**: phone `99999999`, PIN `123456`, approved, member no. 1, GOLD.
+- **Store review demo**: phone `99009900`, PIN `123456`, approved, GOLD (see `seed-store-demo` above).
 - 9 activities from the prototype: 2 events, 2 courses, 4 workshops, 1 meeting. The prototype's dates have already passed, so the seed sets them relative to the day you run it (in Ulaanbaatar time). They keep the prototype's order and land 10–20 days ahead. The research conference is set 11 days in the past so the "Өнгөрсөн" filter has something to show. Mobile Legends is a team event (`teamSize` 5).
 - 2 partners and 3 history entries.
 
@@ -32,12 +33,27 @@ The seed only adds rows that are missing. It never changes existing rows, and it
 
 ## Production
 
-**Never run `npm run seed` on production.** It adds a demo member with a known PIN.
+**Never run `npm run seed` on production.** It adds demo activities and local sample data.
 
 1. Back up the database. `migrate` makes tables match the models. If a field is removed from a model, its column **and its data** are deleted.
 2. `npm run migrate`
 3. First deploy only: `npm run create-admin -- <username> <password> ["Name"]` adds the first superadmin (password 8–72 characters).
-4. `npm start`
+4. **App Store / Play Store demo login** (one approved member, optional on production):
+
+```bash
+npm run seed-store-demo
+```
+
+Default credentials (override with `STORE_DEMO_PHONE` / `STORE_DEMO_PIN` in `.env` before running):
+
+| Field | Value |
+|---|---|
+| Утас (login) | `99009900` |
+| PIN | `123456` |
+
+Put the same text in App Store Connect / Play Console “demo account” fields. The script only **creates** the member if the phone is missing; it does not reset an existing PIN.
+
+5. `npm start`
 
 Uploaded images are saved in `backend/uploads/` and served at `/uploads/<file>`. Back that folder up as well.
 

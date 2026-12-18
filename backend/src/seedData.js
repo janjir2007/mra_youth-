@@ -15,6 +15,19 @@ const member = {
   status: 'approved',
 };
 
+/** App Store / Play Store review — production: `npm run seed-store-demo` */
+const storeDemo = {
+  name: 'Демо хэрэглэгч',
+  phone: '99009900',
+  pin: '123456',
+  role: 'Демо',
+  company: 'Монголын автозамчин залуучуудын холбоо',
+  city: 'Улаанбаатар',
+  memberNo: 99009900,
+  tier: 'gold',
+  status: 'approved',
+};
+
 const activities = [
   {
     code: 'e-ml',
@@ -152,4 +165,4 @@ const history = [
   { year: '2026', title: 'ROAD YOUTH', text: 'Залуусын практик сургалт, workshop, арга хэмжээг холбох дижитал загвар.', sortOrder: 3 },
 ];
 
-module.exports = { member, activities, partners, history };
+module.exports = { member, storeDemo, activities, partners, history };

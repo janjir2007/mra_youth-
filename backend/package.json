@@ -14,6 +14,7 @@
     "db:create": "node src/createDb.js",
     "migrate": "node src/migrate.js",
     "seed": "node src/seed.js",
+    "seed-store-demo": "node src/seedStoreDemo.js",
     "create-admin": "node src/createAdmin.js",
     "test": "node --test --test-concurrency=1 \"test/*.test.js\""
   },

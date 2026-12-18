@@ -41,6 +41,19 @@ flutter build ipa --release --dart-define=API_URL=https://<your API>
 - Override for a local backend: `--dart-define=API_URL=http://localhost:4200` (Android emulator: `http://10.0.2.2:4200`).
 - Android allows plain `http` only in debug builds (`android/app/src/debug/AndroidManifest.xml`). Release builds need `https`. iOS allows plain `http` only to local addresses (simulator → `localhost`).
 
+### App Store / Play Store review login
+
+The app uses **8-digit phone + 6-digit PIN** (not username/password). On the production API, run once:
+
+`npm run seed-store-demo` in [`../backend`](../backend/README.md).
+
+| | |
+|---|---|
+| Утас | `99009900` |
+| PIN | `123456` |
+
+Enter these in App Store Connect and Google Play “demo account” notes.
+
 ## How it works
 
 - **Tabs:** Нүүр, Сургалт, Арга хэмжээ, Практик, Миний. Each tab has its own navigation stack, so detail pages keep the bottom bar. The Android back button closes the open page, then returns to Нүүр, then leaves the app. Tapping the active tab returns to its first page.

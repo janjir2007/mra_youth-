@@ -32,17 +32,20 @@ async function seed(transaction) {
   }
   count('admins', adminCreated);
 
-  // Гишүүний дугаар 1 өөр хүнд олгогдсон бол (жишээ нь бодит гишүүн) Тэмүүлэнд дугаар өгөхгүй
-  const { pin, ...memberData } = data.member;
-  let member = await Member.findOne({ where: { phone: memberData.phone }, transaction });
-  if (!member) {
-    const taken = await Member.findOne({ where: { memberNo: memberData.memberNo }, transaction });
-    if (taken) throw new Error(`Гишүүний №${memberData.memberNo} аль хэдийн олгогдсон тул демо гишүүнийг нэмэхгүй.`);
-    member = Member.build(memberData);
-    await member.setPin(pin);
-    await member.save({ transaction });
-    count('members', true);
-  } else count('members', false);
+  for (const entry of [data.member, data.storeDemo]) {
+    const { pin, ...memberData } = entry;
+    let member = await Member.findOne({ where: { phone: memberData.phone }, transaction });
+    if (!member) {
+      if (memberData.memberNo != null) {
+        const taken = await Member.findOne({ where: { memberNo: memberData.memberNo }, transaction });
+        if (taken) throw new Error(`Гишүүний №${memberData.memberNo} аль хэдийн олгогдсон (${memberData.phone}).`);
+      }
+      member = Member.build(memberData);
+      await member.setPin(pin);
+      await member.save({ transaction });
+      count('members', true);
+    } else count('members', false);
+  }
 
   const day = today();
   for (const { offset, deadlineOffset, ...a } of data.activities) {
